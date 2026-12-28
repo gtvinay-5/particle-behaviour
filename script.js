@@ -53,12 +53,8 @@
   }
 
   /* ---------- photo sampling -> particle targets ---------- */
-  var SHADE_STYLES = [];
-  for (var s = 0; s < 12; s++) {
-    var shade = Math.round(168 + s * 7.9);            // 168..255 silver-white
-    var alpha = 0.5 + s * 0.045;                       // 0.50..0.995
-    SHADE_STYLES.push('rgba(' + shade + ',' + shade + ',' + (shade + 4 > 255 ? 255 : shade + 4) + ',' + alpha.toFixed(2) + ')');
-  }
+  // Colour styles are built per-particle from the actual photo pixels
+  // (quantised to keep rendering fast). Background stays dark cinematic.
 
   function photoRect() {
     // Leave room at the bottom for the final controls.
@@ -107,7 +103,7 @@
     catch (e) { return false; }
 
     var coarse = window.matchMedia('(pointer: coarse)').matches || W < 700;
-    var desired = coarse ? 14000 : 22000;
+    var desired = coarse ? 20000 : 30000;
     var step = clamp(Math.sqrt((imgW * imgH) / desired), 3, 14);
     var out = [];
 
@@ -134,14 +130,20 @@
         if (grad > 34) prob = Math.min(1, prob + 0.45);
         if (Math.random() > prob) continue;
 
-        var bucket = clamp(Math.round(Math.pow(adj / 255, 0.75) * 11), 0, 11);
+        // Real colour from the photo, gently lifted so it glows on black.
+        var r = clamp(data[idx] * 1.22 + 14, 0, 255);
+        var g = clamp(data[idx + 1] * 1.22 + 14, 0, 255);
+        var b = clamp(data[idx + 2] * 1.22 + 14, 0, 255);
+        var qr = Math.round(r / 17) * 17, qg = Math.round(g / 17) * 17, qb = Math.round(b / 17) * 17;
+        var qa = (0.55 + (adj / 255) * 0.45).toFixed(2);
+        var style = 'rgba(' + qr + ',' + qg + ',' + qb + ',' + qa + ')';
         out.push({
           ix: x + rand(-step * 0.3, step * 0.3),
           iy: y + rand(-step * 0.3, step * 0.3),
           tx: 0, ty: 0, sx: 0, sy: 0,
-          baseSize: (0.8 + (adj / 255) * 1.35) * rand(0.8, 1.25),
+          baseSize: (0.95 + (adj / 255) * 1.45) * rand(0.8, 1.25),
           size: 1,
-          bucket: bucket,
+          style: style,
           delay: rand(0, 0.38),
           dur: rand(0.55, 1),
           phase: rand(0, Math.PI * 2),
@@ -226,7 +228,7 @@
         x += p.tx + wob + Math.cos(p.phase) * drift + pointerParallax.x * p.depth * 7 - p.tx;
         y += p.ty + wobY + Math.sin(p.phase) * drift + pointerParallax.y * p.depth * 7 - p.ty;
       }
-      var style = SHADE_STYLES[p.bucket];
+      var style = p.style;
       if (style !== lastStyle) { ctx.fillStyle = style; lastStyle = style; }
       ctx.beginPath();
       ctx.arc(x, y, p.size, 0, 6.2832);
