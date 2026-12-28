@@ -1,12 +1,13 @@
 # Particle Behaviour
 
 A premium, cinematic, mobile-first website that reveals a real photograph through
-thousands of tiny glowing colour particles in the photo's own colours.
+thousands of tiny silver particles in maximum-HD monochrome detail.
 
 **Experience:** GOOD MORNING → THIS IS FOR YOU ❤️ → the photograph assembles
-itself from particles in exactly 3 seconds, then gently breathes with drifting
-ambient dust. A Replay button restarts the reveal. Sound is optional and off by
-default (WebAudio ambient pad, started only by tapping the sound control).
+itself from particles in exactly 3 seconds, then rests completely still as a
+purely visual particle portrait. A Replay button restarts the reveal. Sound
+is optional and off by default (WebAudio ambient pad, started only by tapping
+the sound control).
 
 ## Files
 
@@ -20,13 +21,13 @@ assets/photo.jpg    the source photograph (replaceable)
 ## How it works
 
 - The photo is sampled pixel-by-pixel in the browser. Each particle's target
-  position, real colour, brightness and size come from the actual image.
+  position, silver shade and size come from the actual image's brightness.
 - Brighter areas and strong edges (eyes, eyebrows, nose, lips, hairline) get
   denser sampling, so the face stays recognisable while forming.
 - Particles fly in from outside the frame along curved paths with eased timing
   and complete the portrait in exactly 3 seconds — no image fade-in.
-- After forming, particles keep a subtle breathing motion and parallax; the
-  face itself is never distorted or independently animated.
+- After forming, every particle stops exactly on its target — the finished
+  portrait is totally still and purely visual.
 - Particle count adapts to device/screen so mid-range phones stay smooth.
 
 ## Replace the photo
@@ -50,6 +51,6 @@ finished portrait (handy for a quick screenshot).
 
 ## Notes
 
-- Deep black cinematic background; particles carry the photo's true colours.
+- Pure black background with silver-white monochrome particles — no colour.
 - Works on Android Chrome, iPhone Safari and desktop. Respects
   `prefers-reduced-motion`.

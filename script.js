@@ -53,8 +53,14 @@
   }
 
   /* ---------- photo sampling -> particle targets ---------- */
-  // Colour styles are built per-particle from the actual photo pixels
-  // (quantised to keep rendering fast). Background stays dark cinematic.
+  // Silver monochrome shades (no colour) — the photo's brightness map
+  // becomes a field of white/silver dust particles on black.
+  var SHADE_STYLES = [];
+  for (var s = 0; s < 12; s++) {
+    var shade = Math.round(168 + s * 7.9);            // 168..255 silver-white
+    var alpha = 0.5 + s * 0.045;                       // 0.50..0.995
+    SHADE_STYLES.push('rgba(' + shade + ',' + shade + ',' + (shade + 4 > 255 ? 255 : shade + 4) + ',' + alpha.toFixed(2) + ')');
+  }
 
   function photoRect() {
     // Leave room at the bottom for the final controls.
@@ -103,7 +109,7 @@
     catch (e) { return false; }
 
     var coarse = window.matchMedia('(pointer: coarse)').matches || W < 700;
-    var desired = coarse ? 20000 : 30000;
+    var desired = coarse ? 32000 : 45000;
     var step = clamp(Math.sqrt((imgW * imgH) / desired), 3, 14);
     var out = [];
 
@@ -130,20 +136,14 @@
         if (grad > 34) prob = Math.min(1, prob + 0.45);
         if (Math.random() > prob) continue;
 
-        // Real colour from the photo, gently lifted so it glows on black.
-        var r = clamp(data[idx] * 1.22 + 14, 0, 255);
-        var g = clamp(data[idx + 1] * 1.22 + 14, 0, 255);
-        var b = clamp(data[idx + 2] * 1.22 + 14, 0, 255);
-        var qr = Math.round(r / 17) * 17, qg = Math.round(g / 17) * 17, qb = Math.round(b / 17) * 17;
-        var qa = (0.55 + (adj / 255) * 0.45).toFixed(2);
-        var style = 'rgba(' + qr + ',' + qg + ',' + qb + ',' + qa + ')';
+        var bucket = clamp(Math.round(Math.pow(adj / 255, 0.75) * 11), 0, 11);
         out.push({
           ix: x + rand(-step * 0.3, step * 0.3),
           iy: y + rand(-step * 0.3, step * 0.3),
           tx: 0, ty: 0, sx: 0, sy: 0,
-          baseSize: (0.95 + (adj / 255) * 1.45) * rand(0.8, 1.25),
+          baseSize: (0.85 + (adj / 255) * 1.4) * rand(0.8, 1.25),
           size: 1,
-          style: style,
+          bucket: bucket,
           delay: rand(0, 0.38),
           dur: rand(0.55, 1),
           phase: rand(0, Math.PI * 2),
@@ -179,10 +179,14 @@
     var dustAlphaBoost = (phase === 'morning' || phase === 'foryou') ? 1.6 : 1;
     for (var d = 0; d < dust.length; d++) {
       var du = dust[d];
-      du.x += du.vx + Math.sin(now * 0.0004 + du.phase) * 0.03;
-      du.y += du.vy;
-      if (du.y < -4) { du.y = H + 4; du.x = Math.random() * W; }
-      if (du.x < -4) du.x = W + 4; else if (du.x > W + 4) du.x = -4;
+      // Dust drifts only during the intro scenes; once the portrait is
+      // formed everything stays completely still.
+      if (phase !== 'formed') {
+        du.x += du.vx + Math.sin(now * 0.0004 + du.phase) * 0.03;
+        du.y += du.vy;
+        if (du.y < -4) { du.y = H + 4; du.x = Math.random() * W; }
+        if (du.x < -4) du.x = W + 4; else if (du.x > W + 4) du.x = -4;
+      }
       ctx.globalAlpha = clamp(du.a * dustAlphaBoost, 0, 0.75);
       ctx.fillStyle = '#e8e8e8';
       ctx.beginPath();
@@ -205,7 +209,8 @@
 
     var formed = t >= 1;
     var lastStyle = '';
-    var breathAmp = reducedMotion ? 0 : 1;
+    // Once formed the portrait is completely still — no breathing,
+    // no drift, no parallax. The image simply rests as particles.
 
     for (var i = 0; i < particles.length; i++) {
       var p = particles[i];
@@ -220,15 +225,8 @@
         x += (-dy / len) * bulgeAmt;
         y += (dx / len) * bulgeAmt;
       }
-      if (formed) {
-        // Soft breathing field + occasional gentle excursion that returns.
-        var wob = Math.sin(now * 0.0009 + p.phase) * 1.1 * breathAmp;
-        var wobY = Math.cos(now * 0.0007 + p.phase * 1.7) * 0.9 * breathAmp;
-        var drift = Math.pow(Math.max(0, Math.sin(now * 0.00018 + p.phase * 4)), 3) * 9 * breathAmp;
-        x += p.tx + wob + Math.cos(p.phase) * drift + pointerParallax.x * p.depth * 7 - p.tx;
-        y += p.ty + wobY + Math.sin(p.phase) * drift + pointerParallax.y * p.depth * 7 - p.ty;
-      }
-      var style = p.style;
+      if (formed) { x = p.tx; y = p.ty; }
+      var style = SHADE_STYLES[p.bucket];
       if (style !== lastStyle) { ctx.fillStyle = style; lastStyle = style; }
       ctx.beginPath();
       ctx.arc(x, y, p.size, 0, 6.2832);
