@@ -1,0 +1,97 @@
+:root {
+  --bg: #000;
+  --ink: #f5f5f5;
+  --muted: rgba(255,255,255,.62);
+  --line: rgba(255,255,255,.28);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); overflow: hidden; }
+body {
+  font-family: ui-sans-system, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: radial-gradient(120% 90% at 50% 40%, #0a0a0c 0%, #000 62%);
+}
+#stage {
+  position: relative;
+  width: 100vw; height: 100dvh;
+  max-width: 560px; margin: 0 auto;
+  overflow: hidden;
+  background: #000;
+}
+#canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.screen {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 24px 28px;
+  z-index: 3;
+}
+.hidden { display: none !important; }
+
+/* Welcome */
+#welcome { background: radial-gradient(90% 70% at 50% 45%, rgba(255,255,255,.045), transparent 65%); }
+.welcome-eyebrow {
+  margin: 0 0 14px; font-size: 11px; letter-spacing: .42em; text-transform: uppercase; color: var(--muted);
+}
+.welcome-title {
+  margin: 0; font-weight: 200; letter-spacing: .14em; text-transform: uppercase;
+  font-size: clamp(34px, 9.5vw, 54px); line-height: 1.18; color: #fff;
+  text-shadow: 0 0 34px rgba(255,255,255,.28);
+}
+.welcome-sub { margin: 18px 0 0; color: var(--muted); font-size: 15px; line-height: 1.65; font-weight: 300; }
+.welcome-hint { margin: 16px 0 0; color: rgba(255,255,255,.38); font-size: 12px; letter-spacing: .04em; }
+
+button {
+  font: inherit; cursor: pointer; color: #fff;
+  background: rgba(255,255,255,.04);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 14px 42px;
+  font-size: 14px; letter-spacing: .34em; text-transform: uppercase; text-indent: .34em;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  transition: background .25s ease, transform .15s ease, border-color .25s ease;
+  min-height: 48px;
+}
+button:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.55); }
+button:active { transform: scale(.97); }
+button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+#startBtn { margin-top: 34px; padding: 16px 52px; }
+
+/* Text scenes */
+#textScene { pointer-events: none; }
+#sceneText {
+  margin: 0; font-weight: 200; text-transform: uppercase; color: #fff;
+  letter-spacing: .22em; text-indent: .22em;
+  font-size: clamp(26px, 7.6vw, 44px); line-height: 1.35;
+  text-shadow: 0 0 26px rgba(255,255,255,.35), 0 0 70px rgba(255,255,255,.14);
+  opacity: 0; transform: translateY(8px);
+}
+#sceneText.show { opacity: 1; transform: translateY(0); transition: opacity 1.1s ease, transform 1.1s ease; }
+#sceneText.fade { opacity: 0; transform: translateY(-8px); transition: opacity .9s ease, transform .9s ease; }
+#sceneSub { margin: 14px 0 0; color: var(--muted); font-size: 13px; letter-spacing: .3em; text-transform: uppercase; opacity: 0; }
+#sceneSub.show { opacity: 1; transition: opacity 1s ease .2s; }
+
+/* Final */
+#finalControls { justify-content: flex-end; padding-bottom: calc(22px + env(safe-area-inset-bottom)); pointer-events: none; }
+.final-caption {
+  margin: 0 0 16px; font-size: 11px; letter-spacing: .34em; text-transform: uppercase;
+  color: rgba(255,255,255,.78); text-shadow: 0 2px 14px #000;
+}
+.final-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; pointer-events: auto; }
+.final-actions button { padding: 12px 28px; font-size: 12px; background: rgba(0,0,0,.42); }
+
+#soundFloat {
+  position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px; z-index: 5;
+  width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%;
+  font-size: 18px; letter-spacing: 0; text-indent: 0; background: rgba(0,0,0,.4);
+}
+#soundFloat[aria-pressed="true"] { background: rgba(255,255,255,.16); }
+
+#fallback { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; background: #000; }
+#fallback img { width: 100%; height: 100%; object-fit: contain; }
+
+@media (prefers-reduced-motion: reduce) {
+  #sceneText.show, #sceneText.fade, #sceneSub.show { transition: none; }
+  button { transition: none; }
+}
+@media (min-width: 700px) {
+  #stage { box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 30px 90px rgba(0,0,0,.8); }
+}
