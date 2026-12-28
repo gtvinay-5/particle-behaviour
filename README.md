@@ -3,7 +3,7 @@
 A premium, cinematic, mobile-first website that reveals a real photograph through
 thousands of tiny silver particles in maximum-HD monochrome detail.
 
-**Experience:** GOOD MORNING → THIS IS FOR YOU ❤️ → the photograph assembles
+**Experience:** GOOD MORNING → THIS IS FOR YOU SISTER ❤️ → the photograph assembles
 itself from particles in exactly 3 seconds, then rests completely still as a
 purely visual particle portrait. A Replay button restarts the reveal. Sound
 is optional and off by default (WebAudio ambient pad, started only by tapping
@@ -26,8 +26,7 @@ assets/photo.jpg    the source photograph (replaceable)
   denser sampling, so the face stays recognisable while forming.
 - Particles fly in from outside the frame along curved paths with eased timing
   and complete the portrait in exactly 3 seconds — no image fade-in.
-- After forming, every particle stops exactly on its target — the finished
-  portrait is totally still and purely visual.
+- After forming, every particle stops exactly on its target. The portrait rests still for 3 seconds, then slowly fades (positions never move) into a "Lyrics are coming." countdown and full-screen line-by-line lyrics.
 - Particle count adapts to device/screen so mid-range phones stay smooth.
 
 ## Replace the photo

@@ -70,11 +70,37 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 #sceneSub.show { opacity: 1; transition: opacity 1s ease .2s; }
 
 /* Final */
-#finalControls { justify-content: flex-end; padding-bottom: calc(22px + env(safe-area-inset-bottom)); pointer-events: none; }
+#finalControls { justify-content: flex-end; padding-bottom: calc(16px + env(safe-area-inset-bottom)); pointer-events: none; }
 .final-caption {
-  margin: 0 0 16px; font-size: 11px; letter-spacing: .34em; text-transform: uppercase;
+  margin: 0 0 10px; font-size: 10px; line-height: 1.7; letter-spacing: .3em; text-transform: uppercase;
   color: rgba(255,255,255,.78); text-shadow: 0 2px 14px #000;
 }
+
+/* Countdown + full-screen lyrics */
+#countdownScene, #lyricsFull { pointer-events: none; }
+#countTitle {
+  margin: 0; font-weight: 200; text-transform: uppercase; color: #fff;
+  font-size: clamp(22px, 6.4vw, 34px); letter-spacing: .14em; text-indent: .14em;
+  text-shadow: 0 0 26px rgba(255,255,255,.35);
+}
+#countNum {
+  margin: 20px 0 0; font-size: 76px; font-weight: 200; line-height: 1; color: #fff;
+  text-shadow: 0 0 34px rgba(255,255,255,.45);
+}
+#countNum.pop { animation: countPop .9s ease; }
+@keyframes countPop {
+  0% { opacity: 0; transform: scale(.7); }
+  25% { opacity: 1; transform: scale(1); }
+  100% { opacity: 1; transform: scale(1.05); }
+}
+#lyricFullText {
+  margin: 0; padding: 0 18px; font-size: clamp(24px, 6.8vw, 38px); font-weight: 300;
+  letter-spacing: .05em; line-height: 1.55; color: #fff; text-align: center;
+  text-shadow: 0 0 22px rgba(255,255,255,.38), 0 2px 12px #000;
+  opacity: 0; transform: translateY(16px); filter: blur(4px);
+  transition: opacity .5s ease, transform .5s ease, filter .5s ease;
+}
+#lyricFullText.show { opacity: 1; transform: translateY(0); filter: blur(0); }
 .final-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; pointer-events: auto; }
 .final-actions button { padding: 12px 28px; font-size: 12px; background: rgba(0,0,0,.42); }
 
@@ -90,6 +116,8 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
   #sceneText.show, #sceneText.fade, #sceneSub.show { transition: none; }
+  #lyricFullText { transition: none; filter: none; }
+  #countNum.pop { animation: none; }
   button { transition: none; }
 }
 @media (min-width: 700px) {

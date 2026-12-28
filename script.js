@@ -1,5 +1,5 @@
 /* Particle Behaviour — cinematic particle photo reveal
-   GOOD MORNING -> THIS IS FOR YOU -> photo forms from real image-sampled particles (3s) */
+   GOOD MORNING -> THIS IS FOR YOU SISTER -> photo forms from real image-sampled particles (3s) */
 (function () {
   'use strict';
 
@@ -7,6 +7,9 @@
   var FORMATION_MS = 3000;               // exact 3-second photo formation
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reducedMotion) FORMATION_MS = 350;
+  var HOLD_MS = reducedMotion ? 800 : 3000;        // complete photo rests 3s
+  var FADE_MS = reducedMotion ? 300 : 1800;        // slow fade-out of photo
+  var LYRIC_MS = reducedMotion ? 900 : 1500;       // ~1.5s per lyric line
 
   var canvas = document.getElementById('canvas');
   var ctx = canvas.getContext('2d');
@@ -16,6 +19,10 @@
   var sceneTextEl = document.getElementById('sceneText');
   var sceneSubEl = document.getElementById('sceneSub');
   var finalEl = document.getElementById('finalControls');
+  var countdownEl = document.getElementById('countdownScene');
+  var countNumEl = document.getElementById('countNum');
+  var lyricsFullEl = document.getElementById('lyricsFull');
+  var lyricFullTextEl = document.getElementById('lyricFullText');
   var startBtn = document.getElementById('startBtn');
   var replayBtn = document.getElementById('replayBtn');
   var soundBtn = document.getElementById('soundBtn');
@@ -28,6 +35,7 @@
   var imgW = 0, imgH = 0;
   var phase = 'welcome';                 // welcome|morning|foryou|forming|formed
   var formationStart = 0;
+  var fadeStart = 0;
   var runId = 0;
   var pointerParallax = { x: 0, y: 0, tx: 0, ty: 0 };
   var imgReady = false;
@@ -63,7 +71,7 @@
   }
 
   function photoRect() {
-    // Leave room at the bottom for the final controls.
+    // Leave room at the bottom for the synced lyrics + final controls.
     var availH = H - 104, availW = W - 8;
     var scale = Math.min(availW / imgW, availH / imgH);
     var w = imgW * scale, h = imgH * scale;
@@ -181,7 +189,7 @@
       var du = dust[d];
       // Dust drifts only during the intro scenes; once the portrait is
       // formed everything stays completely still.
-      if (phase !== 'formed') {
+      if (phase !== 'formed' && phase !== 'fading' && phase !== 'countdown' && phase !== 'lyrics' && phase !== 'done') {
         du.x += du.vx + Math.sin(now * 0.0004 + du.phase) * 0.03;
         du.y += du.vy;
         if (du.y < -4) { du.y = H + 4; du.x = Math.random() * W; }
@@ -201,7 +209,7 @@
     pointerParallax.y += (pointerParallax.ty - pointerParallax.y) * 0.045;
 
     var t = 0;
-    if (phase === 'forming' || phase === 'formed') {
+    if (phase === 'forming' || phase === 'formed' || phase === 'fading') {
       t = clamp((now - formationStart) / FORMATION_MS, 0, 1);
     } else {
       return; // particles stay hidden during the text scenes
@@ -211,6 +219,9 @@
     var lastStyle = '';
     // Once formed the portrait is completely still — no breathing,
     // no drift, no parallax. The image simply rests as particles.
+    if (phase === 'fading') {
+      ctx.globalAlpha = clamp(1 - (now - fadeStart) / FADE_MS, 0, 1);
+    }
 
     for (var i = 0; i < particles.length; i++) {
       var p = particles[i];
@@ -232,6 +243,7 @@
       ctx.arc(x, y, p.size, 0, 6.2832);
       ctx.fill();
     }
+    ctx.globalAlpha = 1;
   }
 
   function frame(now) {
@@ -243,12 +255,79 @@
   function showText(main, sub) {
     sceneTextEl.textContent = main;
     sceneSubEl.textContent = sub || '';
+    // Long lines (e.g. THIS IS FOR YOU SISTER) shrink to fit one screen.
+    sceneTextEl.style.fontSize = main.length > 16 ? 'clamp(19px, 5.6vw, 30px)' : '';
     sceneTextEl.className = 'show';
     sceneSubEl.className = sub ? 'show' : '';
   }
   function fadeText() {
     sceneTextEl.className = 'fade';
     sceneSubEl.className = '';
+  }
+
+  /* ---------- synced lyrics (full-screen, one line at a time) ---------- */
+  var LYRICS = [
+    'Taara na disse ya chann kho jaawe',
+    'Tenu sang rakhna',
+    'Kuch na howe ya sab ho jaawe',
+    'Tenu sang rakhna',
+    'Vaddi toh vaddi koi vi foj aawe',
+    'Tenu sang rakhna',
+    'Taara na disse ya chann kho jaawe',
+    'Tenu sang rakhna'
+  ];
+
+  function clearLyrics() {
+    lyricFullTextEl.textContent = '';
+    lyricFullTextEl.classList.remove('show');
+  }
+
+  async function playFullscreenLyrics(myRun) {
+    clearLyrics();
+    lyricsFullEl.classList.remove('hidden');
+    for (var i = 0; i < LYRICS.length; i++) {
+      if (myRun !== runId) { lyricsFullEl.classList.add('hidden'); return; }
+      lyricFullTextEl.classList.remove('show');
+      void lyricFullTextEl.offsetHeight;
+      lyricFullTextEl.textContent = LYRICS[i];
+      void lyricFullTextEl.offsetHeight;
+      lyricFullTextEl.classList.add('show');
+      setPhase('lyrics');
+      await sleep(LYRIC_MS);
+    }
+    if (myRun !== runId) { lyricsFullEl.classList.add('hidden'); return; }
+    lyricFullTextEl.classList.remove('show');
+    await sleep(500);
+    lyricsFullEl.classList.add('hidden');
+  }
+
+  async function afterFormation(myRun) {
+    // 1) Photo rests complete and perfectly still for 3 seconds.
+    setPhase('formed');
+    await sleep(HOLD_MS);
+    if (myRun !== runId) return;
+    // 2) Photo slowly fades away (positions frozen, only opacity drops).
+    setPhase('fading');
+    fadeStart = performance.now();
+    await sleep(FADE_MS + 120);
+    if (myRun !== runId) return;
+    // 3) Countdown: "Lyrics are coming." with 3-2-1 below it.
+    setPhase('countdown');
+    countdownEl.classList.remove('hidden');
+    for (var n = 3; n >= 1; n--) {
+      countNumEl.textContent = String(n);
+      countNumEl.classList.remove('pop');
+      void countNumEl.offsetHeight;
+      countNumEl.classList.add('pop');
+      await sleep(reducedMotion ? 400 : 1000);
+      if (myRun !== runId) { countdownEl.classList.add('hidden'); return; }
+    }
+    countdownEl.classList.add('hidden');
+    // 4) Lyrics run full-screen, one line at a time (~1.5s per line).
+    await playFullscreenLyrics(myRun);
+    if (myRun !== runId) return;
+    setPhase('done');
+    finalEl.classList.remove('hidden');
   }
 
   async function runSequence(myRun, includeText) {
@@ -263,7 +342,7 @@
       if (myRun !== runId) return;
 
       setPhase('foryou');
-      showText('THIS IS FOR YOU \u2764\uFE0F', '');
+      showText('THIS IS FOR YOU SISTER \u2764\uFE0F', '');
       await sleep(reducedMotion ? 700 : 2000);
       if (myRun !== runId) return;
       fadeText();
@@ -278,8 +357,7 @@
     formationStart = performance.now();
     await sleep(FORMATION_MS + 120);
     if (myRun !== runId) return;
-    setPhase('formed');
-    finalEl.classList.remove('hidden');
+    await afterFormation(myRun);
   }
 
   function startExperience() {
@@ -292,6 +370,9 @@
 
   function replay() {
     finalEl.classList.add('hidden');
+    clearLyrics();
+    countdownEl.classList.add('hidden');
+    lyricsFullEl.classList.add('hidden');
     var myRun = ++runId;
     runSequence(myRun, false);
   }
@@ -371,7 +452,10 @@
         buildTargets(false);
         setPhase('forming');
         formationStart = performance.now() - FORMATION_MS;
-        setTimeout(function () { setPhase('formed'); finalEl.classList.remove('hidden'); }, 60);
+        setTimeout(function () {
+          var previewRun = ++runId;
+          afterFormation(previewRun);
+        }, 60);
       }
     } else {
       fallbackEl.classList.remove('hidden');

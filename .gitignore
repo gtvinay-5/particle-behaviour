@@ -1,4 +1,6 @@
 shots/
 shot_test.py
 shot_final.py
+shot_lyrics.py
 .DS_Store
+shot_final_seq.py
